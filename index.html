@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Aprendiz</title>
+<meta name="claude:search" content="Juego educativo de inteligencia artificial: el jugador entrena una red neuronal convolucional real, en el navegador, para que un robot reciclador aprenda a reconocer botellas, latas y manzanas. En cuatro pasos reúne fotos etiquetadas, diseña las capas de la red, la entrena viendo las curvas de precisión y pérdida, y la prueba en una cinta transportadora o con sus propios dibujos. Ilustraciones de robot y planta de reciclaje en azul cobalto, con guía para el docente. Parecido a herramientas para enseñar aprendizaje automático y visión por computadora.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf8f3,#0f1020);--ink:light-dark(#161a33,#eef0ff);--mut:light-dark(#585d80,#a6abcf);
+--pan:light-dark(#ffffff,#1a1c2e);--pan2:light-dark(#f3efe7,#23263b);--line:light-dark(#e2ddd2,#33374f);
+--cob:light-dark(#2346d9,#1f2f8f);--pink:#ff3d7f;--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);
+--good:light-dark(#0a7f1c,#3fcf55);--bad:light-dark(#c62828,#ff7b7b);
+--c0:#f2b705;--c1:#8191a8;--c2:#43a047}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{line-height:1.1;margin:0;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}
+canvas,svg{display:block}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw);padding-right:max(16px,4vw)}
+.note{color:var(--mut);font-size:14px;margin:6px 0 0}
+
+/* cabecera */
+.hero{background:var(--cob);color:#fff}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:center;padding-top:28px}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(38px,5.5vw,54px)}
+.hero p{font-size:17px;max-width:54ch;margin:12px 0 0;color:#e3e8ff}
+.hero .tag{display:inline-block;margin-bottom:12px;background:rgba(255,255,255,.14);padding:4px 12px;border-radius:20px;font-size:14px;font-weight:600}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;font-weight:600}
+#scene{width:100%;height:auto}
+.nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding-top:22px;padding-bottom:20px}
+@media(max-width:640px){.nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nav button{display:flex;align-items:center;gap:10px;text-align:left;border:0;border-radius:14px;padding:10px 12px;min-height:60px;background:rgba(255,255,255,.12);color:#fff}
+.nav b{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.18);font-size:17px}
+.nav span{display:flex;flex-direction:column;font-weight:700;line-height:1.2}
+.nav small{font-weight:400;font-size:13px;opacity:.85}
+.nav button.cur{background:#fff;color:#161a33}
+.nav button.cur b{background:var(--pink);color:#fff}
+
+/* pasos */
+.stp{padding-top:28px;padding-bottom:40px}
+.sh{margin-bottom:18px;max-width:78ch}
+.sh h2{font-size:clamp(26px,3.4vw,36px)}
+.sh p{margin:8px 0 0;font-size:17px}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:20px;padding:18px}
+.card h3{font-size:19px}
+.g1{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;align-items:start}
+.g3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:18px;align-items:start;margin-bottom:18px}
+.g5{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:18px}
+@media(max-width:900px){.g1,.g3,.g5{grid-template-columns:minmax(0,1fr)}}
+.side{display:grid;gap:18px}
+.classes{display:grid;gap:14px}
+.cls{background:var(--pan);border:1px solid var(--line);border-radius:20px;padding:14px 16px}
+.ch{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.ch h3{font-size:19px}
+.ch small{color:var(--mut);font-size:14px}
+.bin{width:40px;height:44px;flex:none}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px;min-height:52px}
+.th{width:52px;height:52px;border-radius:10px;background:var(--pan2);border:2px solid transparent;padding:0;cursor:pointer}
+.th.sel{border-color:var(--pink)}
+.more{align-self:center;color:var(--mut);font-size:14px;font-weight:600;padding:0 6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 20px;border:0;border-radius:14px;background:var(--pink);color:#fff;font-weight:700}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:var(--pan2);font-weight:600}
+.cta:disabled,.btn2:disabled{opacity:.45;cursor:not-allowed}
+.next{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;margin-top:22px}
+.next span{margin-right:auto;flex:1 1 260px;color:var(--mut);font-weight:600}
+.tg{display:grid;gap:8px;margin-top:12px}
+.sw2{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 12px;border:0;border-radius:12px;background:var(--pan2);text-align:left;font-weight:600}
+.sw2 i{width:44px;height:26px;flex:none;border-radius:13px;background:var(--line);position:relative;transition:background .2s}
+.sw2 i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw2[aria-pressed=true] i{background:var(--pink)}
+.sw2[aria-pressed=true] i::after{transform:translateX(18px)}
+.sw2 span{display:flex;flex-direction:column}
+.sw2 small{font-weight:400;color:var(--mut);font-size:13px}
+#pix{width:100%;max-width:224px;height:auto;image-rendering:pixelated;border-radius:8px;margin-top:10px;touch-action:none}
+.seg2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.seg2 button{min-height:42px;padding:6px 14px;border:0;border-radius:10px;background:var(--pan2);font-weight:600}
+.seg2 button[aria-pressed=true]{background:var(--ink);color:var(--pan)}
+.lbl{font-weight:600;margin-top:14px}
+
+/* paso 2 */
+.conv{margin-bottom:18px}
+.cx{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:14px 0 8px}
+.cx figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.cx figcaption{font-size:14px;color:var(--mut);text-align:center}
+.cx canvas{width:140px;height:140px;image-rendering:pixelated;border-radius:10px;background:#000}
+.op{font-size:28px;font-weight:700;color:var(--mut)}
+.ker{display:grid;grid-template-columns:repeat(3,42px);gap:3px}
+.ker span{height:42px;display:grid;place-items:center;border-radius:6px;font-weight:700;font-size:15px}
+.arch{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:stretch}
+.ly{flex:1 1 180px;background:var(--pan2);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px;position:relative}
+.ly h4{font-size:16px}
+.ly p{margin:0;font-size:14px;color:var(--mut)}
+.ly .shape{font-weight:700;font-size:14px}
+.ly .seg2 button{min-height:38px;padding:4px 10px;font-size:14px;background:var(--pan)}
+.ly .seg2 button[aria-pressed=true]{background:var(--ink);color:var(--pan)}
+.maps{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.maps canvas{width:44px;height:44px;image-rendering:pixelated;border-radius:4px;background:#000}
+.arrow{align-self:center;color:var(--mut);font-size:22px;font-weight:700}
+
+/* paso 3 */
+.prog{display:flex;align-items:center;gap:10px;margin-top:14px}
+.pbar{flex:1;height:12px;border-radius:6px;background:var(--pan2);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--pink);border-radius:6px;transition:width .2s}
+#pep{font-weight:600;font-size:14px;min-width:110px;text-align:right}
+.verdict{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--pan2);font-weight:500}
+.verdict:empty{display:none}
+.verdict.ok{background:light-dark(#dff5e3,#12361a)}
+.verdict.warn{background:light-dark(#fff1d6,#3a2c0c)}
+.charts{position:relative}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;font-weight:500;margin-bottom:8px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:18px;height:4px;border-radius:2px;display:inline-block}
+.sw.s1{background:var(--s1)}.sw.s2{background:var(--s2)}
+.ch2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:700px){.ch2{grid-template-columns:minmax(0,1fr)}}
+.ch2 h4{font-size:16px}
+.ch2 small{font-weight:400;color:var(--mut);font-size:13px}
+.ch2 svg{width:100%;height:180px;margin-top:6px}
+.ax{fill:var(--mut);font:13px Lexend,sans-serif}
+.gr{stroke:var(--line);stroke-width:1}
+.ln{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.l1{stroke:var(--s1)}.l2{stroke:var(--s2)}
+.d1{fill:var(--s1)}.d2{fill:var(--s2)}
+.lab{fill:var(--ink);font:500 13px Lexend,sans-serif}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--pan);font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:2}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;margin-top:8px;width:100%}
+th,td{padding:4px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+.kgrid{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.kgrid canvas{width:54px;height:54px;image-rendering:pixelated;border-radius:6px}
+
+/* paso 4 */
+.belt{--cx:40%;position:relative;height:250px;border-radius:16px;overflow:hidden;background:linear-gradient(light-dark(#e9eefc,#1d2240),light-dark(#d6def7,#171b33))}
+.track{position:absolute;left:0;bottom:34px;height:28px;width:66%;border-radius:0 14px 14px 0;background:#2b2f45;background-image:repeating-linear-gradient(90deg,#3a3f5c 0 22px,#2b2f45 22px 44px);animation:roll 1s linear infinite paused}
+.belt.on .track{animation-play-state:running}
+.legs{position:absolute;left:0;bottom:0;height:34px;width:66%;background:repeating-linear-gradient(90deg,transparent 0 60px,#4a5070 60px 70px,transparent 70px 130px)}
+.rob{position:absolute;bottom:62px;width:120px;height:160px;left:calc(var(--cx) + 40px)}
+.beam{position:absolute;bottom:62px;left:calc(var(--cx) - 40px);width:150px;height:127px;background:linear-gradient(rgba(255,61,127,.08),rgba(255,61,127,.38));clip-path:polygon(89.3% 0,94.7% 0,54.7% 100%,1.3% 100%);opacity:0;transition:opacity .2s}
+@media(max-width:760px){.rob{width:90px;height:120px}.beam{width:130px;height:95px;clip-path:polygon(92% 0,98% 0,63% 100%,1.5% 100%)}}
+.beam.on{opacity:1}
+.bins{position:absolute;right:10px;bottom:10px;width:30%;display:flex;gap:8px;align-items:flex-end}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:600;text-align:center;position:relative}
+.bn svg{width:100%;max-width:70px;height:auto}
+.bn b{font-size:15px}
+.mk{position:absolute;top:-30px;font-weight:700;font-size:14px;padding:2px 8px;border-radius:10px;color:#fff;opacity:0;transition:opacity .2s}
+.mk.show{opacity:1}
+.mk.y{background:var(--good)}.mk.n{background:var(--bad)}
+@media(max-width:520px){.belt{--cx:18%;height:236px}.track,.legs{width:46%}.rob{width:72px;height:96px;left:calc(var(--cx) + 24px)}.beam{width:124px;height:76px;clip-path:polygon(78% 0,83% 0,62% 100%,1.5% 100%)}.bins{width:54%;right:4px;gap:2px}.bn{font-size:11px;letter-spacing:-.2px}.bn svg{max-width:40px}.bn b{font-size:13px}.mk{font-size:12px;padding:1px 6px;top:-24px}}
+.item{position:absolute;left:0;bottom:58px;width:84px;height:84px;transition-property:transform,opacity;transition-timing-function:ease-in-out}
+.g4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;margin-top:14px}
+@media(max-width:760px){.g4{grid-template-columns:minmax(0,1fr)}}
+.seen{display:flex;gap:14px;align-items:flex-start}
+.seen figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--mut)}
+.seen canvas,.dsee canvas{width:84px;height:84px;image-rendering:pixelated;border-radius:8px;background:#000}
+.bars{display:grid;gap:8px;flex:1}
+.bar{display:grid;grid-template-columns:7em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:14px}
+.bar .tr{height:14px;border-radius:7px;background:var(--pan2);overflow:hidden}
+.bar .tr i{display:block;height:100%;border-radius:7px;transition:width .3s}
+.bar b{text-align:right;font-weight:600;white-space:nowrap}
+.bars{align-content:center}
+.bar.win span{font-weight:700}
+.errs h4{font-size:15px;margin-bottom:6px}
+.err{display:flex;align-items:center;gap:10px;font-size:14px;margin-bottom:6px}
+.err canvas{width:44px;height:44px;border-radius:8px;background:var(--pan2)}
+#score{font-weight:700;font-size:17px;margin-left:auto}
+#draw{width:100%;max-width:280px;height:auto;aspect-ratio:1;border-radius:14px;background:#fff;border:2px dashed var(--line);touch-action:none;cursor:crosshair}
+.dz{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin-top:12px}
+.dres{flex:1 1 200px;display:grid;gap:10px}
+.dsee{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
+.say{font-weight:600}
+.teachme{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.teachme button{min-height:40px;padding:4px 12px;border:0;border-radius:10px;background:var(--pan2);font-weight:600}
+.hbar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:14px;margin-top:8px}
+.hbar .tr{height:16px;border-radius:8px;background:var(--pan2);overflow:hidden}
+.hbar .tr i{display:block;height:100%;border-radius:8px}
+.big{font-size:44px;font-weight:700;line-height:1;margin:12px 0 4px}
+.msg{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--pan2);font-weight:500}
+.msg:empty{display:none}
+
+/* guía docente */
+.teach{background:var(--cob);color:#fff}
+.teach .wrap{padding-top:clamp(30px,4vw,60px);padding-bottom:clamp(30px,4vw,60px)}
+.teach h2{font-size:clamp(30px,4vw,42px)}
+.lead{max-width:70ch;font-size:17px;margin:12px 0 0;color:#e3e8ff}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0 26px;color:#cdd6ff;font-weight:600}
+.tsteps{list-style:none;padding:0;margin:0 0 28px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:820px){.tsteps{grid-template-columns:minmax(0,1fr)}}
+.tsteps li{background:rgba(255,255,255,.1);border-radius:14px;padding:14px}
+.tsteps b{font-size:28px;display:block;line-height:1}
+.tsteps strong{display:block;font-size:17px;margin:8px 0 4px}
+.tsteps span{font-size:15px;display:block}
+.tsteps em{display:block;font-style:normal;margin-top:8px;font-size:14px;color:#ffd0e0}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols h3{font-size:20px;margin-bottom:8px;color:#ffc2d6}
+.cols p{margin:0}
+.cols ul,.cols dl{margin:0;padding-left:20px}
+.cols dl{padding:0}
+.cols dt{font-weight:700;margin-top:6px}
+.cols dd{margin:0 0 4px}
+.cols li{margin-bottom:6px}
+.foot{margin:34px 0 0;font-size:14px;color:#cdd6ff}
+
+@keyframes roll{to{background-position:44px 0}}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.pop{animation:pop .3s ease-out}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap top">
+    <div>
+      <span class="tag">Inteligencia artificial · visión por computadora</span>
+      <h1>Robot Aprendiz</h1>
+      <p>Clasi es un robot de una planta de reciclaje. Tiene cámara, pero todavía no sabe qué está viendo. Enséñale a reconocer botellas, latas y manzanas entrenando su red neuronal convolucional. La red aprende de verdad aquí, en tu navegador.</p>
+      <div class="links"><a href="#docente">Guía para el docente</a></div>
+    </div>
+    <svg id="scene" viewBox="0 0 560 320" role="img" aria-label="El robot Clasi mira con su cámara los objetos de una cinta transportadora, junto a tres contenedores de reciclaje"></svg>
+  </div>
+  <nav class="wrap nav" id="nav" aria-label="Pasos">
+    <button data-go="0"><b>1</b><span>Datos<small>Fotos con etiqueta</small></span></button>
+    <button data-go="1"><b>2</b><span>Red<small>Diseña el cerebro</small></span></button>
+    <button data-go="2"><b>3</b><span>Entrenar<small>Clasi aprende</small></span></button>
+    <button data-go="3"><b>4</b><span>Probar<small>A trabajar</small></span></button>
+  </nav>
+</header>
+
+<main>
+<section class="wrap stp" id="p0">
+  <div class="sh"><h2>Paso 1 · Reúne fotos con etiqueta</h2>
+    <p>Clasi aprende mirando ejemplos. Cada foto lleva una etiqueta que dice qué es: así sabe cuándo acierta y cuándo se equivoca. Con más fotos, y más variadas, reconoce mejor.</p></div>
+  <div class="g1">
+    <div class="classes" id="classes"></div>
+    <aside class="side">
+      <div class="card"><h3>Variedad de las fotos</h3><p class="note">Cambia cómo aparecen los objetos en todas las fotos de Clasi.</p><div class="tg" id="vary"></div></div>
+      <div class="card"><h3>Así ve el robot</h3><canvas id="pix" width="224" height="224" aria-label="Foto seleccionada en 28 por 28 píxeles"></canvas><p class="note" id="pixv">Toca una foto para verla como la ve Clasi: 28 × 28 = 784 números entre 0 y 1. Pasa el cursor por los cuadros.</p></div>
+    </aside>
+  </div>
+  <div class="next"><span id="ready"></span><button class="btn2" data-moreall>+20 fotos a cada clase</button><button class="cta" data-go="1">Siguiente: diseñar la red</button></div>
+</section>
+
+<section class="wrap stp" id="p1" hidden>
+  <div class="sh"><h2>Paso 2 · Diseña el cerebro de Clasi</h2>
+    <p>Una red neuronal convolucional mira la foto por partes. Primero encuentra detalles pequeños, como bordes y curvas, y capa a capa los combina hasta decidir qué objeto es.</p></div>
+  <div class="card conv">
+    <h3>¿Qué hace una convolución?</h3>
+    <p class="note">Un filtro es una lupa de 3 × 3 números que recorre la foto. En cada lugar multiplica y suma: donde encuentra su patrón, el resultado se ilumina.</p>
+    <div class="cx">
+      <figure><canvas id="cin" width="28" height="28"></canvas><figcaption>Foto</figcaption></figure>
+      <span class="op">×</span>
+      <figure><div class="ker" id="ker"></div><figcaption id="kname"></figcaption></figure>
+      <span class="op">=</span>
+      <figure><canvas id="cout" width="26" height="26"></canvas><figcaption>Lo que encontró el filtro</figcaption></figure>
+    </div>
+    <div class="seg2" id="kers"></div>
+    <p class="note">Aquí eliges el filtro a mano. Una red convolucional aprende sola qué filtros le sirven: eso es entrenarla.</p>
+  </div>
+  <div class="card"><h3>Arma las capas</h3><p class="note" id="pcount"></p><div class="arch" id="arch"></div></div>
+  <div class="next"><button class="btn2" data-go="0">Volver a los datos</button><button class="cta" data-go="2">Siguiente: entrenar</button></div>
+</section>
+
+<section class="wrap stp" id="p2" hidden>
+  <div class="sh"><h2>Paso 3 · Entrena a Clasi</h2>
+    <p>Entrenar es repetir: Clasi mira una foto, adivina, compara con la etiqueta y ajusta un poquito sus filtros para equivocarse menos. Cada vuelta completa por todas las fotos se llama época.</p></div>
+  <div class="g3">
+    <div class="card">
+      <h3>Ajustes del entrenamiento</h3>
+      <div class="lbl">Épocas</div><div class="seg2" id="eps"></div>
+      <div class="lbl">Tasa de aprendizaje</div><div class="seg2" id="lrs"></div><p class="note" id="lrnote"></p>
+      <p class="note" id="split"></p>
+      <div class="row"><button class="cta" id="train">Entrenar</button><button class="btn2" id="stop" disabled>Detener</button></div>
+      <div class="prog"><div class="pbar"><i id="pfill"></i></div><span id="pep">Sin entrenar</span></div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+    <div class="card charts" id="charts">
+      <div class="legend"><span><i class="sw s1"></i>Entrenamiento: fotos que estudia</span><span><i class="sw s2"></i>Validación: fotos que nunca vio</span></div>
+      <div class="ch2">
+        <div><h4>Precisión <small>porcentaje de aciertos, debe subir</small></h4><svg id="cacc" aria-label="Gráfico de precisión por época"></svg></div>
+        <div><h4>Pérdida <small>qué tan equivocado está, debe bajar</small></h4><svg id="closs" aria-label="Gráfico de pérdida por época"></svg></div>
+      </div>
+      <div class="tip" id="tip" hidden></div>
+      <details><summary>Ver los números de cada época</summary><div class="scroll"><table id="tbl"></table></div></details>
+    </div>
+  </div>
+  <div class="card"><h3>Filtros que Clasi está aprendiendo</h3>
+    <p class="note">Cada cuadrito es un filtro de la primera capa convolucional. Rosa suma y azul resta. Antes de entrenar son ruido al azar; al entrenar se convierten en detectores de bordes y curvas.</p>
+    <div class="kgrid" id="kgrid"></div></div>
+  <div class="next"><button class="btn2" data-go="1">Volver a la red</button><button class="cta" data-go="3">Siguiente: probar</button></div>
+</section>
+
+<section class="wrap stp" id="p3" hidden>
+  <div class="sh"><h2>Paso 4 · Ponlo a trabajar</h2>
+    <p>Llega un lote nuevo de residuos que Clasi nunca vio, algunos de pie y otros tirados en cualquier posición. ¿Los separa bien?</p></div>
+  <div class="card">
+    <div class="belt" id="belt">
+      <div class="legs"></div><div class="track"></div>
+      <div class="beam" id="beam"></div>
+      <svg class="rob" id="rob" viewBox="0 0 120 160" aria-hidden="true"></svg>
+      <div class="bins" id="bins"></div>
+    </div>
+    <div class="row"><button class="cta" id="go">Encender la cinta</button><button class="sw2" id="fast" aria-pressed="false" style="width:auto"><i></i><span>Rápido</span></button><span id="score"></span></div>
+    <div class="g4">
+      <div class="seen"><figure><canvas id="seen" width="28" height="28"></canvas>Lo que ve</figure><div class="bars" id="bars"></div></div>
+      <div class="errs" id="errs"></div>
+    </div>
+    <p class="msg" id="bmsg"></p>
+  </div>
+  <div class="g5">
+    <div class="card"><h3>Examen completo</h3>
+      <p class="note">90 fotos nuevas: 30 de cada clase, la mitad de pie y la mitad giradas.</p>
+      <div class="row"><button class="btn2" id="exam">Tomar el examen</button></div>
+      <div id="examr"></div><p class="msg" id="emsg"></p></div>
+    <div class="card"><h3>Dibuja tú un objeto</h3>
+      <p class="note">Dibuja una botella, una lata o una manzana. Al soltar, Clasi dirá qué ve.</p>
+      <div class="dz">
+        <canvas id="draw" width="280" height="280" aria-label="Zona para dibujar"></canvas>
+        <div class="dres">
+          <div class="dsee"><canvas id="dsee" width="28" height="28"></canvas><span class="say" id="dsay">Esperando tu dibujo…</span></div>
+          <div class="bars" id="dbars"></div>
+          <div class="teachme">Si se equivocó, enséñale. Era: <button data-teach="0">botella</button><button data-teach="1">lata</button><button data-teach="2">manzana</button></div>
+          <div class="row" style="margin-top:0"><button class="btn2" id="dclear">Borrar dibujo</button></div>
+        </div>
+      </div>
+      <p class="msg" id="dmsg"></p></div>
+  </div>
+  <div class="next"><button class="btn2" data-go="0">Mejorar los datos</button><button class="btn2" data-go="2">Volver a entrenar</button></div>
+</section>
+</main>
+
+<section class="teach" id="docente">
+  <div class="wrap">
+    <h2>Guía para el docente</h2>
+    <p class="lead">Robot Aprendiz muestra el ciclo completo del aprendizaje automático con una red neuronal convolucional real, que se entrena en el navegador. El grupo no programa: toma decisiones sobre los datos, la red y el entrenamiento, y ve sus consecuencias. La idea central es que una IA es tan buena como los datos con los que aprende.</p>
+    <div class="meta"><span>Edad sugerida: 11 a 17 años</span><span>Sesión: 45 a 60 minutos</span><span>Funciona en el navegador, sin instalación ni cuentas</span></div>
+    <ol class="tsteps">
+      <li><b>1</b><strong>Datos</strong><span>Entender que una IA aprende de ejemplos etiquetados y que la cantidad y la variedad de los datos importan.</span><em>¿Qué pasa si el robot solo ve botellas de pie y luego encuentra una acostada?</em></li>
+      <li><b>2</b><strong>Red</strong><span>Reconocer que una red convolucional busca patrones pequeños con filtros y los combina capa a capa.</span><em>¿Qué detalles mirarías tú para distinguir una botella de una lata?</em></li>
+      <li><b>3</b><strong>Entrenar</strong><span>Interpretar épocas, tasa de aprendizaje, pérdida, precisión y sobreajuste.</span><em>¿Por qué guardamos fotos que el robot no ve mientras estudia?</em></li>
+      <li><b>4</b><strong>Probar</strong><span>Evaluar con datos nuevos, analizar los errores y mejorar el modelo cambiando los datos.</span><em>Cuando el robot se equivoca, ¿es culpa del robot o de los datos con los que aprendió?</em></li>
+    </ol>
+    <div class="cols">
+      <div><h3>Conceptos clave</h3><dl>
+        <dt>Dato etiquetado</dt><dd>Un ejemplo con la respuesta correcta.</dd>
+        <dt>Filtro o convolución</dt><dd>Un patrón de 3 × 3 que recorre la imagen buscando bordes o curvas.</dd>
+        <dt>Agrupación (pooling)</dt><dd>Resume la imagen y la achica, conservando lo más fuerte.</dd>
+        <dt>Época</dt><dd>Una vuelta completa por todas las fotos de entrenamiento.</dd>
+        <dt>Validación</dt><dd>Fotos guardadas aparte para medir si aprendió o solo memorizó.</dd>
+        <dt>Sobreajuste</dt><dd>Cuando acierta con lo que estudió pero falla con lo nuevo.</dd>
+      </dl></div>
+      <div><h3>Conexión con el mundo real</h3><p>En plantas de reciclaje ya funcionan robots que separan residuos con cámaras y redes neuronales. Las mismas ideas se usan para leer señales de tránsito, revisar imágenes médicas o reconocer rostros. Por eso importa entrenarlas con datos variados y representativos: un modelo que solo vio un tipo de ejemplo falla con los demás.</p></div>
+      <div><h3>Cómo usarlo en clase</h3><ul>
+        <li>Primero entrenen con pocos datos y sin giros. Luego tomen el examen y comparen objetos de pie con objetos girados.</li>
+        <li>Pidan una hipótesis antes de cada cambio: ¿qué creen que pasará con la precisión?</li>
+        <li>Usen el dibujo para hablar de datos distintos a los de entrenamiento y de cómo enseñarle con nuevos ejemplos.</li>
+      </ul></div>
+    </div>
+    <p class="foot">Robot Aprendiz · juego de inteligencia artificial y robótica educativa. Las fotos son dibujos generados por el programa y ningún dato sale de este navegador.</p>
+  </div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DPR=Math.min(2,window.devicePixelRatio||1);
+const INK='#1d2140';
+const KEY='robotAprendiz.v1';
+const CL=[
+  {name:'Plástico',obj:'botella',objs:'botellas',col:'#f2b705'},
+  {name:'Metal',obj:'lata',objs:'latas',col:'#8191a8'},
+  {name:'Orgánico',obj:'manzana',objs:'manzanas',col:'#43a047'},
+];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const pct=v=>Math.round(v*100)+'\u00a0%';
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const argmax=p=>{let b=0;for(let i=1;i<p.length;i++)if(p[i]>p[b])b=i;return b;};
+
+/*ENGINE*/
+/* Red neuronal convolucional mínima: convolución 3x3 + ReLU, agrupación máxima 2x2, capa densa y salida softmax, entrenada con Adam. */
+function gauss(){let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random());}
+function P(n,fan){const w=new Float32Array(n);if(fan){const s=Math.sqrt(2/fan);for(let i=0;i<n;i++)w[i]=gauss()*s;}return {w,g:new Float32Array(n),m:new Float32Array(n),v:new Float32Array(n)};}
+function conv(c,h,w,o,k,first){
+  const oh=h-k+1,ow=w-k+1,W=P(o*c*k*k,c*k*k),B=P(o,0);let X;
+  const L={kind:'conv',out:[o,oh,ow],ps:[W,B],W,k,c,o,y:null,
+    f(x){X=x;const y=new Float32Array(o*oh*ow),ww=W.w;
+      for(let q=0;q<o;q++)for(let i=0;i<oh;i++)for(let j=0;j<ow;j++){let s=B.w[q];
+        for(let ch=0;ch<c;ch++){const wb=(q*c+ch)*k*k,xb=ch*h*w;
+          for(let a=0;a<k;a++){const xr=xb+(i+a)*w+j,wr=wb+a*k;for(let b=0;b<k;b++)s+=x[xr+b]*ww[wr+b];}}
+        y[(q*oh+i)*ow+j]=s>0?s:0;}
+      L.y=y;return y;},
+    b(dy){const dx=first?null:new Float32Array(c*h*w),ww=W.w,wg=W.g,Y=L.y;
+      for(let q=0;q<o;q++)for(let i=0;i<oh;i++)for(let j=0;j<ow;j++){const id=(q*oh+i)*ow+j;if(Y[id]<=0)continue;const g=dy[id];if(!g)continue;B.g[q]+=g;
+        for(let ch=0;ch<c;ch++){const wb=(q*c+ch)*k*k,xb=ch*h*w;
+          for(let a=0;a<k;a++){const xr=xb+(i+a)*w+j,wr=wb+a*k;
+            for(let b=0;b<k;b++){wg[wr+b]+=g*X[xr+b];if(dx)dx[xr+b]+=g*ww[wr+b];}}}}
+      return dx;}};
+  return L;
+}
+function pool(c,h,w){
+  const oh=h>>1,ow=w>>1;let ix;
+  const L={kind:'pool',out:[c,oh,ow],ps:[],y:null,
+    f(x){const y=new Float32Array(c*oh*ow);ix=new Int32Array(c*oh*ow);
+      for(let ch=0;ch<c;ch++)for(let i=0;i<oh;i++)for(let j=0;j<ow;j++){let bi=(ch*h+2*i)*w+2*j,bv=x[bi];
+        for(let a=0;a<2;a++)for(let b=0;b<2;b++){const p=(ch*h+2*i+a)*w+2*j+b;if(x[p]>bv){bv=x[p];bi=p;}}
+        const o=(ch*oh+i)*ow+j;y[o]=bv;ix[o]=bi;}
+      L.y=y;return y;},
+    b(dy){const dx=new Float32Array(c*h*w);for(let o=0;o<dy.length;o++)dx[ix[o]]+=dy[o];return dx;}};
+  return L;
+}
+function dense(n,m,relu){
+  const W=P(m*n,relu?n:2*n),B=P(m,0);let X;
+  const L={kind:'dense',out:[m],ps:[W,B],relu,y:null,
+    f(x){X=x;const y=new Float32Array(m),ww=W.w;for(let j=0;j<m;j++){let s=B.w[j];const r=j*n;for(let i=0;i<n;i++)s+=ww[r+i]*x[i];y[j]=relu&&s<0?0:s;}L.y=y;return y;},
+    b(dy){const dx=new Float32Array(n),ww=W.w,wg=W.g,Y=L.y;
+      for(let j=0;j<m;j++){if(relu&&Y[j]<=0)continue;const g=dy[j];if(!g)continue;B.g[j]+=g;const r=j*n;for(let i=0;i<n;i++){wg[r+i]+=g*X[i];dx[i]+=g*ww[r+i];}}
+      return dx;}};
+  return L;
+}
+function build(cfg){
+  const L=[];let s=[1,28,28];const add=l=>{L.push(l);s=l.out;};
+  add(conv(1,28,28,cfg.f1,3,true));add(pool(...s));
+  if(cfg.f2){add(conv(s[0],s[1],s[2],cfg.f2,3,false));add(pool(...s));}
+  let n=s.reduce((a,b)=>a*b,1);
+  if(cfg.d){add(dense(n,cfg.d,true));n=cfg.d;}
+  add(dense(n,3,false));
+  return {L,t:0,params:L.reduce((a,l)=>a+l.ps.reduce((x,p)=>x+p.w.length,0),0)};
+}
+function fwd(M,x){let a=x;for(const l of M.L)a=l.f(a);return a;}
+function softmax(z){let m=-Infinity;for(const v of z)if(v>m)m=v;const e=Array.from(z,v=>Math.exp(v-m));const s=e.reduce((a,b)=>a+b,0);return e.map(v=>v/s);}
+function predict(M,x){return softmax(fwd(M,x));}
+function trainStep(M,batch,lr){
+  for(const l of M.L)for(const p of l.ps)p.g.fill(0);
+  let loss=0,ok=0;
+  for(const s of batch){const p=softmax(fwd(M,s.x));loss-=Math.log(Math.max(p[s.y],1e-9));if(argmax(p)===s.y)ok++;
+    let d=Float32Array.from(p);d[s.y]-=1;for(let i=M.L.length-1;i>=0&&d;i--)d=M.L[i].b(d);}
+  M.t++;const b1=.9,b2=.999,c1=1-b1**M.t,c2=1-b2**M.t,n=batch.length;
+  for(const l of M.L)for(const p of l.ps){const w=p.w,g=p.g,m=p.m,v=p.v;
+    for(let i=0;i<w.length;i++){const gi=g[i]/n;m[i]=b1*m[i]+(1-b1)*gi;v[i]=b2*v[i]+(1-b2)*gi*gi;w[i]-=lr*(m[i]/c1)/(Math.sqrt(v[i]/c2)+1e-8);}}
+  return {loss,ok};
+}
+function evalSet(M,set){let loss=0,ok=0;for(const s of set){const p=predict(M,s.x);loss-=Math.log(Math.max(p[s.y],1e-9));if(argmax(p)===s.y)ok++;}return {loss:loss/set.length,acc:ok/set.length};}
+/*/ENGINE*/
+
+/* ---------- dibujos de los objetos ---------- */
+const K5=.5523;
+const E=(cx,cy,rx,ry)=>[['M',cx+rx,cy],['C',cx+rx,cy+K5*ry,cx+K5*rx,cy+ry,cx,cy+ry],['C',cx-K5*rx,cy+ry,cx-rx,cy+K5*ry,cx-rx,cy],['C',cx-rx,cy-K5*ry,cx-K5*rx,cy-ry,cx,cy-ry],['C',cx+K5*rx,cy-ry,cx+rx,cy-K5*ry,cx+rx,cy],['Z']];
+const box=(x1,y1,x2,y2)=>[['M',x1,y1],['L',x2,y1],['L',x2,y2],['L',x1,y2],['Z']];
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const SHAPES=[
+  r=>{const w=.28+.12*r(),nw=.08+.04*r(),sh=-.38+.12*r(),top=-.78,bot=.92,lab=r()<.7;
+    const body=[['M',-nw,top],['L',-nw,sh-.16],['C',-nw,sh-.02,-w,sh-.04,-w,sh+.14],['L',-w,bot-.1],['C',-w,bot,-w*.7,bot,-w*.5,bot],['L',w*.5,bot],['C',w*.7,bot,w,bot,w,bot-.1],['L',w,sh+.14],['C',w,sh-.04,nw,sh-.02,nw,sh-.16],['L',nw,top],['Z']];
+    const cw=nw+.04,cap=box(-cw,top-.16,cw,top);
+    const fills=[{d:body,c:pick(r,['#a9dcf6','#b5ead2','#d3e4ff'])},{d:cap,c:pick(r,['#2b6fdb','#e8484a','#1f9e5a'])}],strokes=[body,cap];
+    if(lab){const y1=.02+.1*r(),y2=y1+.3;fills.push({d:box(-w,y1,w,y2),c:'#ffffff'});strokes.push([['M',-w,y1],['L',w,y1]],[['M',-w,y2],['L',w,y2]]);}
+    return {fills,strokes};},
+  r=>{const w=.36+.12*r(),h=.58+.16*r(),ry=.1+.05*r(),k=K5;
+    const body=[['M',-w,-h],['L',-w,h],['C',-w,h+k*ry,-k*w,h+ry,0,h+ry],['C',k*w,h+ry,w,h+k*ry,w,h],['L',w,-h]];
+    const top=E(0,-h,w,ry),y=-h+.15;
+    const rib=[['M',-w,y],['C',-w,y+k*ry,-k*w,y+ry,0,y+ry],['C',k*w,y+ry,w,y+k*ry,w,y]];
+    const tab=E(w*.25,-h,.1,.035);
+    const fill=[...body.slice(0,5),['L',w,-h],['L',-w,-h],['Z']];
+    return {fills:[{d:fill,c:'#cbd3dd'},{d:box(-w,-h*.25,w,h*.5),c:pick(r,['#e8484a','#2b6fdb','#1f9e5a','#f39c12'])},{d:top,c:'#e6eaf0'},{d:tab,c:'#9aa5b4'}],strokes:[body,top,rib,tab]};},
+  r=>{const s=.82+.18*r(),lean=(r()-.5)*.35,leaf=r()<.8,sd=r()<.5?-1:1;
+    const body=[['M',0,-.5],['C',.45*s,-.95,1*s,-.45,.78*s,.3],['C',.6*s,.85,.2*s,.92,0,.78],['C',-.2*s,.92,-.6*s,.85,-.78*s,.3],['C',-1*s,-.45,-.45*s,-.95,0,-.5],['Z']];
+    const stem=[['M',0,-.5],['C',.02,-.65,lean*.5,-.82,lean,-.95]];
+    const fills=[{d:body,c:pick(r,['#e8433a','#d93a3a','#8cc84b','#f2b134'])}],strokes=[body,stem];
+    if(leaf){const lf=[['M',.03*sd,-.7],['C',.2*sd,-.95,.45*sd,-.92,.52*sd,-.8],['C',.4*sd,-.66,.16*sd,-.64,.03*sd,-.7],['Z']];fills.push({d:lf,c:'#3f9b3f'});strokes.push(lf);}
+    return {fills,strokes};},
+];
+function shapeOf(sp){
+  if(sp._sh)return sp._sh;
+  const sh=SHAPES[sp.c](mulberry(sp.seed*7+1)),jr=mulberry(sp.seed*3+11),done=new Set();
+  for(const d of [...sh.fills.map(f=>f.d),...sh.strokes]){if(done.has(d))continue;done.add(d);
+    for(const cmd of d)for(let i=1;i<cmd.length;i++)cmd[i]+=(jr()-.5)*.03;}
+  sp._sh=sh;return sh;
+}
+function mkSpec(c,seed,v){
+  const r=mulberry(seed*13+5),sp={c,seed};
+  sp.rot=v.rot?(r()*2-1)*Math.PI:(r()*2-1)*.17;
+  sp.sc=v.size?.7+.3*r():.92+.08*r();
+  const m=Math.max(0,.46-.38*sp.sc);
+  sp.dx=v.pos?(r()*2-1)*m:0; sp.dy=v.pos?(r()*2-1)*m:0;
+  sp.ax=.92+.16*r();
+  return sp;
+}
+function tf(sp,S){const k=.4*S*sp.sc,c=Math.cos(sp.rot),s=Math.sin(sp.rot),cx=S/2+sp.dx*S,cy=S/2+sp.dy*S,ax=sp.ax||1;
+  return (x,y)=>{x*=ax;return [cx+(x*c-y*s)*k,cy+(x*s+y*c)*k];};}
+function cpath(ctx,d,T){ctx.beginPath();for(const m of d){
+  if(m[0]==='M'){const p=T(m[1],m[2]);ctx.moveTo(p[0],p[1]);}
+  else if(m[0]==='L'){const p=T(m[1],m[2]);ctx.lineTo(p[0],p[1]);}
+  else if(m[0]==='C'){const a=T(m[1],m[2]),b=T(m[3],m[4]),e=T(m[5],m[6]);ctx.bezierCurveTo(a[0],a[1],b[0],b[1],e[0],e[1]);}
+  else ctx.closePath();}}
+function paint(ctx,sp,S,mode){
+  const T=tf(sp,S),net=mode==='net';
+  ctx.lineCap=ctx.lineJoin='round';
+  if(sp.user){ctx.strokeStyle=net?'#fff':INK;ctx.lineWidth=net?S*8/112:Math.max(1.5,S*.04);
+    for(const st of sp.strokes){ctx.beginPath();st.forEach((p,i)=>{const q=T(p[0],p[1]);if(i)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1]);});
+      if(st.length===1){const q=T(st[0][0],st[0][1]);ctx.lineTo(q[0]+.1,q[1]);}ctx.stroke();}
+    return;}
+  const sh=shapeOf(sp);
+  if(!net){for(const fl of sh.fills){cpath(ctx,fl.d,T);ctx.fillStyle=fl.c;ctx.fill();}ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1,S*.03);}
+  else{ctx.strokeStyle='#fff';ctx.lineWidth=S*8/112;}
+  for(const d of sh.strokes){cpath(ctx,d,T);ctx.stroke();}
+}
+const NC=document.createElement('canvas');NC.width=NC.height=112;
+const nctx=NC.getContext('2d',{willReadFrequently:true});
+function netImg(sp){
+  nctx.fillStyle='#000';nctx.fillRect(0,0,112,112);paint(nctx,sp,112,'net');
+  const d=nctx.getImageData(0,0,112,112).data,o=new Float32Array(784);
+  for(let y=0;y<28;y++)for(let x=0;x<28;x++){let s=0;for(let a=0;a<4;a++){let p=((y*4+a)*112+x*4)*4;for(let b=0;b<4;b++){s+=d[p];p+=4;}}o[y*28+x]=s/4080;}
+  return o;
+}
+function thumb(sp,css,bg){
+  const c=document.createElement('canvas');c.width=c.height=Math.round(css*DPR);c.style.width=c.style.height=css+'px';
+  const x=c.getContext('2d');if(bg){x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);}paint(x,sp,c.width,'color');return c;
+}
+function gray(cnv,arr,off,h,w,norm){
+  const x=cnv.getContext('2d'),im=x.createImageData(w,h);let mx=norm||0;
+  if(!norm)for(let i=0;i<h*w;i++)if(arr[off+i]>mx)mx=arr[off+i];
+  for(let i=0;i<h*w;i++){const v=mx>0?Math.min(255,arr[off+i]/mx*255):0;im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v;im.data[i*4+3]=255;}
+  x.putImageData(im,0,0);
+}
+function svgObj(c,seed,cx,cy,size,rot){
+  const sp={c,seed,rot,sc:1,dx:0,dy:0,ax:1},sh=shapeOf(sp),k=size,co=Math.cos(rot),si=Math.sin(rot);
+  const T=(x,y)=>[(cx+(x*co-y*si)*k).toFixed(1),(cy+(x*si+y*co)*k).toFixed(1)];
+  const d=cmds=>cmds.map(m=>m[0]==='Z'?'Z':m[0]==='C'?`C${T(m[1],m[2])} ${T(m[3],m[4])} ${T(m[5],m[6])}`:`${m[0]}${T(m[1],m[2])}`).join('');
+  return sh.fills.map(f=>`<path d="${d(f.d)}" fill="${f.c}"/>`).join('')+sh.strokes.map(s=>`<path d="${d(s)}" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+}
+const binSVG=(col,lbl)=>`<svg viewBox="0 0 60 66" aria-hidden="true"><rect x="4" y="10" width="52" height="8" rx="3" fill="${col}"/><path d="M8 18h44l-4 44a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z" fill="${col}"/><path d="M40 18h12l-4 44a4 4 0 0 1-4 4h-6z" fill="rgba(0,0,0,.14)"/><rect x="22" y="4" width="16" height="6" rx="3" fill="${col}"/><path d="M20 30v26M30 30v26M40 30v26" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round"/>${lbl||''}</svg>`;
+function robotSVG(id){return `<defs><radialGradient id="${id}l" cx=".35" cy=".35"><stop offset="0" stop-color="#9fb6ff"/><stop offset="1" stop-color="#2e4fd8"/></radialGradient><clipPath id="${id}c"><rect x="22" y="62" width="76" height="62" rx="16"/></clipPath></defs>
+<ellipse cx="60" cy="157" rx="34" ry="4" fill="rgba(0,0,0,.18)"/>
+<rect x="40" y="118" width="40" height="38" rx="6" fill="#2b2f45"/><rect x="34" y="150" width="52" height="8" rx="4" fill="#3a3f5c"/>
+<path d="M24 84 C8 92 6 108 14 120" stroke="#8a91ad" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M8 122l6 8M20 120l-2 10" stroke="#5c6380" stroke-width="5" stroke-linecap="round"/>
+<path d="M96 84 C112 92 114 108 106 120" stroke="#8a91ad" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M112 122l-6 8M100 120l2 10" stroke="#5c6380" stroke-width="5" stroke-linecap="round"/>
+<rect x="22" y="62" width="76" height="62" rx="16" fill="#e9ecf7"/><rect x="80" y="62" width="20" height="62" fill="#cfd4e6" clip-path="url(#${id}c)"/><rect x="30" y="64" width="50" height="4" rx="2" fill="#fff"/>
+<rect x="34" y="76" width="46" height="34" rx="7" fill="#1b2140"/><path d="M40 101l7-9 7 5 7-12 7 7 6-5" stroke="#ff3d7f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="52" y="54" width="16" height="10" rx="3" fill="#8a91ad"/>
+<rect x="28" y="8" width="64" height="50" rx="15" fill="#e9ecf7"/><rect x="76" y="8" width="16" height="50" rx="8" fill="#cfd4e6"/><rect x="36" y="10" width="40" height="4" rx="2" fill="#fff"/>
+<circle cx="58" cy="33" r="17" fill="#20243c"/><circle cx="58" cy="33" r="11" fill="url(#${id}l)"/><circle cx="54" cy="29" r="3.5" fill="#fff" opacity=".85"/>
+<circle cx="84" cy="18" r="3" fill="#ff3d7f"/><path d="M58 8V1" stroke="#8a91ad" stroke-width="3"/><circle cx="58" cy="2" r="4" fill="#ff3d7f"/>`;}
+
+function drawScene(){
+  let h=`<defs><linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff3d7f" stop-opacity=".05"/><stop offset="1" stop-color="#ff3d7f" stop-opacity=".45"/></linearGradient></defs>
+  <ellipse cx="280" cy="306" rx="270" ry="10" fill="rgba(0,0,0,.18)"/>
+  <rect x="14" y="246" width="392" height="10" fill="#1d2034"/>
+  ${[50,130,210,290,370].map(x=>`<rect x="${x}" y="256" width="10" height="46" fill="#3a3f5c"/>`).join('')}
+  <rect x="14" y="222" width="392" height="28" rx="14" fill="#2b2f45"/><rect x="14" y="222" width="392" height="7" rx="3.5" fill="#43496a"/>
+  ${[34,74,114,154,194,234,274,314,354,394].map(x=>`<circle cx="${x}" cy="240" r="5" fill="#5c6380"/>`).join('')}
+  <path d="M361 112 L230 222 L296 222 Z" fill="url(#bm)"/>`;
+  h+=svgObj(0,4,70,176,46,0)+svgObj(1,9,166,182,42,0)+svgObj(2,3,262,186,36,0);
+  h+=`<g transform="translate(300 66) scale(1.05)">${robotSVG('hr')}</g>`;
+  h+=[0,1,2].map(i=>`<g transform="translate(${434+i*42} 250)"><svg width="40" height="46" viewBox="0 0 60 66">${binSVG(CL[i].col).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg></g>`).join('');
+  $('#scene').innerHTML=h;
+}
+
+/* ---------- estado ---------- */
+let vary={size:true,pos:true,rot:false}, data=[[],[],[]], seedN=[0,0,0];
+let cfg={f1:8,f2:16,d:32}, hp={ep:2,lr:1};
+const EPS=[5,10,20,40], LRS=[.001,.004,.05], LRN=['Baja','Media','Alta'];
+const LRT=['Aprende con pasos muy pequeños: es estable, pero lento.','Un buen equilibrio para empezar.','Da pasos enormes: aprende rápido o se descontrola.'];
+let net=null, hist=[], trained=false, dataVer=0, trainedVer=-1, training=false, stopReq=false, cur=0, sel={c:0,i:0};
+
+function addPhotos(c,n){for(let i=0;i<n;i++){const seed=c*100000+(seedN[c]++),sp=mkSpec(c,seed,vary);data[c].push({c,seed,sp,x:netImg(sp)});}dataVer++;}
+function regen(){data.forEach((arr,c)=>arr.forEach(s=>{if(!s.user){s.sp=mkSpec(c,s.seed,vary);s.x=netImg(s.sp);}}));dataVer++;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state()));}catch(e){}}
+function state(){return {vary,cfg,hp,counts:data.map(a=>a.filter(s=>!s.user).length)};}
+
+/* ---------- paso 1: datos ---------- */
+function renderClasses(){
+  const box=$('#classes');box.innerHTML='';
+  CL.forEach((k,c)=>{
+    const d=document.createElement('div');d.className='cls';
+    d.innerHTML=`<div class="ch"><span class="bin">${binSVG(k.col)}</span><div><h3>${k.name}</h3><small>${k.objs} · ${data[c].length} ${data[c].length===1?'foto':'fotos'}</small></div></div><div class="thumbs"></div><div class="row"><button class="btn2" data-more="${c}">+10 fotos</button><button class="btn2" data-clear="${c}">Vaciar</button></div>`;
+    const t=d.querySelector('.thumbs'),N=24;
+    data[c].slice(0,N).forEach((s,i)=>{const b=document.createElement('button');b.className='th'+(sel.c===c&&sel.i===i?' sel':'');b.dataset.c=c;b.dataset.i=i;b.setAttribute('aria-label',`Foto ${i+1} de ${k.obj}`);b.appendChild(thumb(s.sp,48));t.appendChild(b);});
+    if(data[c].length>N){const m=document.createElement('span');m.className='more';m.textContent=`+${data[c].length-N} más`;t.appendChild(m);}
+    if(!data[c].length){const m=document.createElement('span');m.className='more';m.textContent='Sin fotos';t.appendChild(m);}
+    box.appendChild(d);
+  });
+  $('#ready').textContent=readyText();
+}
+function readyText(){
+  const n=data.map(a=>a.length),min=Math.min(...n);
+  return min<5?'Cada clase necesita al menos 5 fotos para entrenar.':min<30?`Tienes ${n.reduce((a,b)=>a+b,0)} fotos. Con 30 o más por clase, Clasi aprende mejor.`:`Tienes ${n.reduce((a,b)=>a+b,0)} fotos: buena cantidad.`;
+}
+const VARY=[['size','Distintos tamaños','Objetos grandes y pequeños'],['pos','Distintos lugares','No siempre en el centro'],['rot','Giradas en cualquier ángulo','De pie, acostadas o de cabeza']];
+function renderVary(){$('#vary').innerHTML=VARY.map(([k,t,s])=>`<button class="sw2" data-vary="${k}" aria-pressed="${vary[k]}"><i></i><span>${t}<small>${s}</small></span></button>`).join('');}
+function selSample(){const a=data[sel.c];if(!a.length){const c=data.findIndex(x=>x.length);if(c<0)return null;sel={c,i:0};return data[c][0];}if(sel.i>=a.length)sel.i=0;return a[sel.i];}
+function drawPix(){
+  const s=selSample(),cv=$('#pix'),x=cv.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,224,224);if(!s)return;
+  for(let i=0;i<784;i++){const v=Math.round(s.x[i]*255);x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect((i%28)*8,Math.floor(i/28)*8,8,8);}
+  x.strokeStyle='rgba(120,130,180,.35)';x.lineWidth=1;x.beginPath();for(let i=0;i<=28;i++){x.moveTo(i*8+.5,0);x.lineTo(i*8+.5,224);x.moveTo(0,i*8+.5);x.lineTo(224,i*8+.5);}x.stroke();
+}
+function hoverPix(e){
+  const s=selSample();if(!s)return;const r=$('#pix').getBoundingClientRect();
+  const cx=Math.floor((e.clientX-r.left)/r.width*28),cy=Math.floor((e.clientY-r.top)/r.height*28);
+  if(cx<0||cy<0||cx>27||cy>27)return;
+  $('#pixv').textContent=`Fila ${cy+1}, columna ${cx+1}: ${s.x[cy*28+cx].toFixed(2).replace('.',',')}. Cero es negro y uno es blanco: para Clasi, la foto es solo esta tabla de números.`;
+}
+function dataChanged(msg){renderClasses();drawPix();refreshNet();staleNote();save();if(msg)flash(msg);}
+function flash(t){$('#ready').textContent=t+' '+readyText();}
+
+/* ---------- paso 2: red ---------- */
+const KERS=[
+  ['Bordes verticales',[-1,0,1,-2,0,2,-1,0,1]],
+  ['Bordes horizontales',[-1,-2,-1,0,0,0,1,2,1]],
+  ['Diagonales',[2,1,0,1,0,-1,0,-1,-2]],
+  ['Puntos y esquinas',[-1,-1,-1,-1,8,-1,-1,-1,-1]],
+];
+let kSel=0;
+function kcol(v,mx){const t=Math.max(-1,Math.min(1,v/(mx||1)));const a=[232,232,238],p=[255,61,127],n=[35,70,217],e=t>=0?p:n,k=Math.abs(t);
+  return `rgb(${a.map((c,i)=>Math.round(c+(e[i]-c)*k)).join(',')})`;}
+function renderConv(){
+  const s=selSample();const [nm,k]=KERS[kSel];
+  $('#kers').innerHTML=KERS.map((q,i)=>`<button data-ker="${i}" aria-pressed="${i===kSel}">${q[0]}</button>`).join('');
+  $('#kname').textContent=nm;
+  const mx=Math.max(...k.map(Math.abs));
+  $('#ker').innerHTML=k.map(v=>`<span style="background:${kcol(v,mx)};color:${Math.abs(v)/mx>.55?'#fff':'#161a33'}">${v}</span>`).join('');
+  if(!s)return;
+  gray($('#cin'),s.x,0,28,28,1);
+  const o=new Float32Array(676);
+  for(let i=0;i<26;i++)for(let j=0;j<26;j++){let t=0;for(let a=0;a<3;a++)for(let b=0;b<3;b++)t+=s.x[(i+a)*28+j+b]*k[a*3+b];o[i*26+j]=Math.abs(t);}
+  gray($('#cout'),o,0,26,26);
+}
+function opts(key,vals,names){return `<div class="seg2">${vals.map((v,i)=>`<button data-cfg="${key}" data-v="${v}" aria-pressed="${cfg[key]===v}">${names[i]}</button>`).join('')}</div>`;}
+function renderArch(){
+  if(!net)net=build(cfg);
+  const L=net.L,sh=l=>`${l.out[0]} mapas de ${l.out[1]} × ${l.out[2]}`,ps=l=>`${l.out[1]} × ${l.out[2]}`;
+  const c1=L[0],p1=L[1],c2=cfg.f2?L[2]:null,p2=cfg.f2?L[3]:null,dn=cfg.d?L[L.length-2]:null;
+  const A='<span class="arrow" aria-hidden="true">→</span>';
+  let h=`<div class="ly"><h4>Entrada</h4><p>La foto en gris.</p><span class="shape">28 × 28</span><div class="maps" id="m-in"></div></div>${A}
+  <div class="ly"><h4>Convolución 1</h4><p>Filtros que buscan bordes y curvas.</p>${opts('f1',[4,8,12],['4','8','12'])}<span class="shape">${sh(c1)} · al agrupar, ${ps(p1)}</span><div class="maps" id="m-c1"></div></div>${A}
+  <div class="ly"><h4>Convolución 2</h4><p>Combina bordes en formas más grandes.</p>${opts('f2',[0,8,16],['Sin','8','16'])}<span class="shape">${c2?sh(c2)+' · al agrupar, '+ps(p2):'Desactivada'}</span><div class="maps" id="m-c2"></div></div>${A}
+  <div class="ly"><h4>Capa densa</h4><p>Junta todas las pistas para decidir.</p>${opts('d',[0,16,32],['Sin','16','32'])}<span class="shape">${dn?dn.out[0]+' neuronas':'Desactivada'}</span></div>${A}
+  <div class="ly"><h4>Salida</h4><p>Una neurona por clase: dice qué tan seguro está.</p><div class="bars" id="m-out"></div></div>`;
+  $('#arch').innerHTML=h;
+  $('#pcount').textContent=`Esta red tiene ${net.params.toLocaleString('es')} pesos: números que Clasi ajusta al entrenar. La agrupación (pooling) achica cada mapa a la mitad, quedándose con lo más fuerte de cada cuadro de 2 × 2.`;
+  refreshNet();
+}
+function mapsInto(id,arr,ch,h,w,max){const el=$(id);if(!el)return;el.innerHTML='';
+  for(let q=0;q<Math.min(ch,max);q++){const c=document.createElement('canvas');c.width=w;c.height=h;gray(c,arr,q*h*w,h,w);el.appendChild(c);}}
+function refreshNet(){
+  const s=selSample();if(!s||!net)return;
+  const p=predict(net,s.x),L=net.L;
+  if($('#m-in')){const c=document.createElement('canvas');c.width=c.height=28;gray(c,s.x,0,28,28,1);$('#m-in').innerHTML='';$('#m-in').appendChild(c);}
+  mapsInto('#m-c1',L[0].y,cfg.f1,26,26,12);
+  if(cfg.f2)mapsInto('#m-c2',L[2].y,cfg.f2,11,11,16);else if($('#m-c2'))$('#m-c2').innerHTML='';
+  bars($('#m-out'),p);
+  renderConv();
+}
+function bars(el,p){if(!el)return;const t=argmax(p);
+  el.innerHTML=CL.map((k,i)=>`<div class="bar${i===t?' win':''}"><span>${k.name}</span><span class="tr"><i style="width:${(p[i]*100).toFixed(1)}%;background:${k.col}"></i></span><b>${pct(p[i])}</b></div>`).join('');}
+
+/* ---------- paso 3: entrenamiento ---------- */
+function renderTrainCtl(){
+  $('#eps').innerHTML=EPS.map((v,i)=>`<button data-ep="${i}" aria-pressed="${hp.ep===i}">${v}</button>`).join('');
+  $('#lrs').innerHTML=LRN.map((v,i)=>`<button data-lr="${i}" aria-pressed="${hp.lr===i}">${v}</button>`).join('');
+  $('#lrnote').textContent=LRT[hp.lr];
+  const n=data.reduce((a,b)=>a+b.length,0),nv=data.reduce((a,b)=>a+Math.max(2,Math.round(b.length*.2)),0);
+  $('#split').textContent=`Clasi estudiará ${n-nv} fotos y guardaremos ${nv} aparte para examinarlo (validación).`;
+}
+function staleNote(){
+  if(trained&&trainedVer!==dataVer&&!training){$('#verdict').className='verdict warn';$('#verdict').textContent='Cambiaste las fotos después de entrenar. Vuelve a entrenar para que Clasi aprenda con los datos nuevos.';}
+}
+function drawKernels(){
+  const g=$('#kgrid');g.innerHTML='';if(!net)return;const W=net.L[0].W.w;
+  for(let q=0;q<cfg.f1;q++){const c=document.createElement('canvas');c.width=c.height=3;const x=c.getContext('2d');let mx=0;
+    for(let i=0;i<9;i++)mx=Math.max(mx,Math.abs(W[q*9+i]));
+    for(let i=0;i<9;i++){x.fillStyle=kcol(W[q*9+i],mx);x.fillRect(i%3,Math.floor(i/3),1,1);}
+    g.appendChild(c);}
+}
+function chart(svg,key){
+  const W=svg.getBoundingClientRect().width||400,H=180,m={l:44,r:116,t:12,b:26},n=Math.max(EPS[hp.ep],hist.length,2),A=key==='acc';
+  const tv=hist.map(h=>A?h.ta:h.tl),vv=hist.map(h=>A?h.va:h.vl);
+  let ym=1;if(!A){ym=Math.max(.5,...tv.filter(Number.isFinite),...vv.filter(Number.isFinite));ym=Math.min(3,Math.ceil(ym*2)/2);}
+  const X=i=>m.l+i/(n-1)*(W-m.l-m.r),Y=v=>m.t+(1-Math.min(Math.max(v,0),ym)/ym)*(H-m.t-m.b);
+  const ticks=[0,ym/2,ym],fmt=v=>A?Math.round(v*100)+' %':String(+v.toFixed(2)).replace('.',',');
+  let h=ticks.map(t=>`<line class="gr" x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text class="ax" x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${fmt(t)}</text>`).join('');
+  h+=`<text class="ax" x="${m.l}" y="${H-6}">Época 1</text><text class="ax" x="${W-m.r}" y="${H-6}" text-anchor="end">${n}</text>`;
+  const pl=(a,cl)=>a.length>1?`<polyline class="ln ${cl}" points="${a.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`:a.length?`<circle class="${cl.replace('l','d')}" cx="${X(0)}" cy="${Y(a[0])}" r="3"/>`:'';
+  h+=pl(tv,'l1')+pl(vv,'l2');
+  if(hist.length){const i=hist.length-1;let y1=Y(tv[i]),y2=Y(vv[i]);if(Math.abs(y1-y2)<16){const mid=(y1+y2)/2,up=y1<=y2?-1:1;y1=mid+up*8;y2=mid-up*8;}
+    const x=X(i)+8;
+    h+=`<text class="lab" x="${x}" y="${y1+4}">Entren. ${fmt(tv[i])}</text><text class="lab" x="${x}" y="${y2+4}">Valid. ${fmt(vv[i])}</text>`;}
+  h+=`<g class="hv"></g><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent" class="hit"/>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=h;svg._s={X,Y,n,m,W,A,tv,vv,fmt};
+}
+function charts(){chart($('#cacc'),'acc');chart($('#closs'),'loss');
+  $('#tbl').innerHTML=`<thead><tr><th>Época</th><th>Precisión entren.</th><th>Precisión valid.</th><th>Pérdida entren.</th><th>Pérdida valid.</th></tr></thead><tbody>${hist.map((h,i)=>`<tr><td>${i+1}</td><td>${pct(h.ta)}</td><td>${pct(h.va)}</td><td>${h.tl.toFixed(2)}</td><td>${h.vl.toFixed(2)}</td></tr>`).join('')}</tbody>`;}
+function hover(e){
+  const svg=e.target.closest('svg');if(!svg||!svg._s||!hist.length)return;const s=svg._s,r=svg.getBoundingClientRect();
+  const px=(e.clientX-r.left)*(s.W/r.width);let i=Math.round((px-s.m.l)/(s.W-s.m.l-s.m.r)*(s.n-1));i=Math.max(0,Math.min(hist.length-1,i));
+  svg.querySelector('.hv').innerHTML=`<line class="gr" x1="${s.X(i)}" x2="${s.X(i)}" y1="${s.m.t}" y2="${180-s.m.b}" style="stroke:var(--mut)"/><circle class="d1" cx="${s.X(i)}" cy="${s.Y(s.tv[i])}" r="4.5"/><circle class="d2" cx="${s.X(i)}" cy="${s.Y(s.vv[i])}" r="4.5"/>`;
+  const tip=$('#tip'),cr=$('#charts').getBoundingClientRect();tip.hidden=false;
+  tip.textContent=`Época ${i+1}: entrenamiento ${s.fmt(s.tv[i])} · validación ${s.fmt(s.vv[i])}`;
+  let left=r.left-cr.left+s.X(i)*(r.width/s.W)+12;if(left+tip.offsetWidth>cr.width-8)left-=tip.offsetWidth+24;
+  tip.style.left=Math.max(8,left)+'px';tip.style.top=(r.top-cr.top+8)+'px';
+}
+function unhover(e){const svg=e.target.closest('svg');if(svg&&svg.querySelector('.hv'))svg.querySelector('.hv').innerHTML='';$('#tip').hidden=true;}
+function setTraining(on){training=on;$('#train').disabled=on;$('#stop').disabled=!on;$$('[data-more],[data-moreall],[data-clear],[data-vary],[data-cfg],[data-ep],[data-lr],[data-teach],#go,#exam').forEach(b=>b.disabled=on);}
+async function train(){
+  if(training)return;
+  if(data.some(a=>a.length<5)){const v=$('#verdict');v.className='verdict warn';v.textContent='Cada clase necesita al menos 5 fotos. Vuelve al paso 1 y agrega más.';return;}
+  const tr=[],va=[];
+  data.forEach((arr,c)=>{const nv=Math.max(2,Math.round(arr.length*.2));shuffle(arr.map((_,i)=>i)).forEach((i,k)=>(k<nv?va:tr).push({x:arr[i].x,y:c}));});
+  net=build(cfg);hist=[];setTraining(true);stopReq=false;renderArch();drawKernels();charts();
+  $('#verdict').className='verdict';$('#verdict').textContent='Entrenando… mira cómo sube la precisión y baja la pérdida.';
+  const E=EPS[hp.ep],lr=LRS[hp.lr],BS=10;let boom=false;
+  for(let e=0;e<E&&!stopReq;e++){
+    const t0=performance.now();shuffle(tr);let L=0,ok=0;
+    for(let i=0;i<tr.length;i+=BS){const r=trainStep(net,tr.slice(i,i+BS),lr);L+=r.loss;ok+=r.ok;if(i%(BS*4)===0)await tick();}
+    const v=evalSet(net,va);
+    if(!Number.isFinite(L)||!Number.isFinite(v.loss)){boom=true;break;}
+    hist.push({tl:L/tr.length,ta:ok/tr.length,vl:v.loss,va:v.acc});
+    $('#pfill').style.width=((e+1)/E*100)+'%';$('#pep').textContent=`Época ${e+1} de ${E}`;
+    charts();drawKernels();
+    const el=performance.now()-t0;if(el<200)await wait(200-el);
+  }
+  setTraining(false);trained=hist.length>0&&!boom;trainedVer=dataVer;
+  if(!hist.length&&!boom){$('#pep').textContent='Detenido';}
+  verdict(boom);refreshNet();save();
+}
+function verdict(boom){
+  const v=$('#verdict');
+  if(boom){v.className='verdict warn';v.textContent='La pérdida explotó: con una tasa de aprendizaje tan alta, Clasi da saltos tan grandes que se pierde. Elige una tasa Media y vuelve a entrenar.';trained=false;return;}
+  if(!hist.length){v.textContent='';return;}
+  const h=hist[hist.length-1],ta=h.ta,vv=h.va;let t,k='verdict';
+  if(hp.lr===2&&vv<.75){t=`Con la tasa alta, Clasi aprende a saltos y no se estabiliza (validación ${pct(vv)}). Prueba con la tasa Media.`;k+=' warn';}
+  else if(ta-vv>.15){t=`Sobreajuste: acierta ${pct(ta)} con las fotos que estudió, pero solo ${pct(vv)} con las que nunca vio. Memorizó en lugar de aprender. Agrega más fotos y más variedad.`;k+=' warn';}
+  else if(vv<.7){t=`Todavía le falta (validación ${pct(vv)}). Prueba con más épocas o con más fotos.`;k+=' warn';}
+  else if(vv>=.9){t=`¡Muy bien! Acierta ${pct(vv)} de las fotos que nunca vio. Ahora ponlo a prueba en el paso 4.`;k+=' ok';}
+  else{t=`Va bien: acierta ${pct(vv)} de las fotos de validación. Más fotos o más épocas pueden mejorarlo.`;}
+  if(hp.lr===0&&vv<.85)t+=' La tasa baja aprende despacio: quizá necesite más épocas.';
+  v.className=k;v.textContent=t;
+}
+
+/* ---------- paso 4: probar ---------- */
+let fast=false,belting=false,EXAM=null;
+function renderBins(){$('#bins').innerHTML=CL.map((k,i)=>`<div class="bn" id="bn${i}"><span class="mk" id="mk${i}"></span>${binSVG(k.col)}<span>${k.name}</span><b id="bc${i}">0</b></div>`).join('');}
+function needTrained(el){if(trained)return true;el.textContent='Primero entrena a Clasi en el paso 3.';return false;}
+async function runBelt(){
+  if(belting||training)return;if(!needTrained($('#bmsg')))return;
+  belting=true;$('#go').disabled=true;$('#bmsg').textContent='';$('#errs').innerHTML='';
+  const belt=$('#belt'),bw=belt.clientWidth,camX=bw*(parseFloat(getComputedStyle(belt).getPropertyValue('--cx'))||40)/100-42,errs=[];let ok=0;
+  const cnt=[0,0,0];[0,1,2].forEach(i=>$('#bc'+i).textContent='0');
+  belt.classList.add('on');
+  const items=shuffle(Array.from({length:12},(_,i)=>({c:i%3,rot:i%6>2})));
+  for(let n=0;n<items.length;n++){
+    const it=items[n],sp=mkSpec(it.c,Math.floor(Math.random()*1e9)+900000,{size:true,pos:false,rot:it.rot}),x=netImg(sp);
+    const d=fast?.35:1,el=thumb(sp,84);el.classList.add('item');
+    el.style.transform='translate(-100px,0)';belt.appendChild(el);el.getBoundingClientRect();
+    el.style.transitionDuration=(RM?0:900*d)+'ms';el.style.transform=`translate(${camX}px,0)`;
+    await wait(950*d);
+    $('#beam').classList.add('on');gray($('#seen'),x,0,28,28,1);
+    const p=predict(net,x),g=argmax(p);bars($('#bars'),p);
+    await wait(700*d);$('#beam').classList.remove('on');
+    const bn=$('#bn'+g),br=bn.getBoundingClientRect(),blr=belt.getBoundingClientRect();
+    const tx=br.left-blr.left+br.width/2-42,ty=-(blr.bottom-br.top)+110;
+    el.style.transitionDuration=(RM?0:650*d)+'ms';el.style.transform=`translate(${tx}px,${ty}px) scale(.45)`;
+    await wait(650*d);el.style.opacity='0';
+    cnt[g]++;$('#bc'+g).textContent=cnt[g];
+    const right=g===it.c;if(right)ok++;else errs.push({sp,c:it.c,g,p:p[g]});
+    const mk=$('#mk'+g);mk.className='mk show '+(right?'y':'n');mk.textContent=right?'✓ bien':'✗ error';
+    $('#score').textContent=`Aciertos: ${ok} de ${n+1}`;
+    await wait(350*d);mk.className='mk';el.remove();
+  }
+  belt.classList.remove('on');belting=false;$('#go').disabled=false;
+  $('#errs').innerHTML=errs.length?`<h4>Errores (${errs.length})</h4>`:'<h4>Sin errores en este lote</h4>';
+  errs.forEach(e=>{const r=document.createElement('div');r.className='err';r.appendChild(thumb(e.sp,44));const t=document.createElement('span');t.textContent=`Era ${CL[e.c].obj}, dijo ${CL[e.g].name.toLowerCase()} (${pct(e.p)})`;r.appendChild(t);$('#errs').appendChild(r);});
+  const rotErr=errs.filter(e=>Math.abs(e.sp.rot)>.6).length;
+  $('#bmsg').textContent=ok===12?'¡Lote perfecto! Clasi separó todo bien.':rotErr>=errs.length/2&&!vary.rot?`De los ${errs.length} errores, ${rotErr} fueron objetos girados. Clasi nunca vio fotos así: activa "Giradas en cualquier ángulo" en el paso 1, agrega fotos y vuelve a entrenar.`:'Mira los errores: ¿qué tienen en común? Más fotos parecidas a esas pueden ayudar a Clasi.';
+}
+function exam(){
+  if(training||!needTrained($('#emsg')))return;
+  if(!EXAM){EXAM=[];for(let c=0;c<3;c++)for(let i=0;i<30;i++){const sp=mkSpec(c,500000+c*1000+i,{size:true,pos:true,rot:i%2===1});EXAM.push({c,rot:i%2===1,x:netImg(sp)});}}
+  const per=[0,0,0],up=[0,0],ro=[0,0];let ok=0;
+  for(const s of EXAM){const g=argmax(predict(net,s.x)),r=g===s.c;if(r){ok++;per[s.c]++;}const b=s.rot?ro:up;b[1]++;if(r)b[0]++;}
+  const row=(l,v,col)=>`<div class="hbar"><span>${l}</span><span class="tr"><i style="width:${v*100}%;background:${col}"></i></span><b>${pct(v)}</b></div>`;
+  $('#examr').innerHTML=`<div class="big">${pct(ok/90)}</div><p class="note" style="margin-top:0">de aciertos en 90 fotos nuevas</p>
+    ${CL.map((k,i)=>row(k.name,per[i]/30,k.col)).join('')}
+    <div style="height:8px"></div>${row('Objetos de pie',up[0]/up[1],'var(--s1)')}${row('Objetos girados',ro[0]/ro[1],'var(--s1)')}`;
+  const a=up[0]/up[1],b=ro[0]/ro[1],worst=per.indexOf(Math.min(...per));
+  $('#emsg').textContent=a-b>.2&&!vary.rot?`Clasi reconoce bien los objetos de pie (${pct(a)}) pero falla con los girados (${pct(b)}): nunca vio uno así. Activa "Giradas en cualquier ángulo" en el paso 1, agrega más fotos y vuelve a entrenar.`
+    :ok/90>=.9?'¡Excelente! Clasi está listo para trabajar en la planta.'
+    :`La clase más difícil para Clasi es ${CL[worst].name.toLowerCase()}. Más fotos de esa clase, o más épocas, pueden ayudar.`;
+}
+/* dibujo */
+let strokes=[],drawing=null;
+const dc=$('#draw'),dx=dc.getContext('2d');
+function clearDraw(){dx.fillStyle='#fff';dx.fillRect(0,0,280,280);strokes=[];$('#dbars').innerHTML='';$('#dsay').textContent='Esperando tu dibujo…';gray($('#dsee'),new Float32Array(784),0,28,28,1);}
+function dpos(e){const r=dc.getBoundingClientRect();return [(e.clientX-r.left)/r.width*280,(e.clientY-r.top)/r.height*280];}
+function drawSeg(a,b){dx.strokeStyle='#161a33';dx.lineWidth=14;dx.lineCap=dx.lineJoin='round';dx.beginPath();dx.moveTo(a[0],a[1]);dx.lineTo(b[0]+.01,b[1]);dx.stroke();}
+function userSpec(extra){
+  const pts=strokes.flat();if(!pts.length)return null;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [x,y] of pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}
+  const cx=(x0+x1)/2,cy=(y0+y1)/2,h=Math.max(x1-x0,y1-y0,20)/2/.93;
+  return Object.assign({user:true,strokes:strokes.map(s=>s.map(([x,y])=>[(x-cx)/h,(y-cy)/h])),rot:0,sc:1,dx:0,dy:0,ax:1},extra||{});
+}
+function guess(){
+  const sp=userSpec();if(!sp)return;const x=netImg(sp);gray($('#dsee'),x,0,28,28,1);
+  if(!trained){$('#dsay').textContent='Primero entrena a Clasi en el paso 3.';return;}
+  const p=predict(net,x),g=argmax(p);bars($('#dbars'),p);
+  $('#dsay').textContent=p[g]>.6?`Clasi cree que es: ${CL[g].obj} (${pct(p[g])})`:`Clasi duda… quizá una ${CL[g].obj} (${pct(p[g])})`;
+}
+function teach(c){
+  if(!userSpec()){$('#dmsg').textContent='Primero haz un dibujo.';return;}
+  const vars=[{},{rot:.14,sc:.92},{rot:-.14,sc:.92},{sc:.8,dx:.05,dy:-.04}];
+  vars.forEach(v=>{const sp=userSpec(v);data[c].push({c,user:true,sp,x:netImg(sp)});});
+  dataVer++;dataChanged();
+  $('#dmsg').textContent=`Agregué tu dibujo a ${CL[c].name} (4 fotos: el original y 3 variaciones). Vuelve a entrenar en el paso 3 para que Clasi aprenda tu forma de dibujar.`;
+}
+
+/* ---------- navegación y eventos ---------- */
+function go(i,still){
+  cur=i;$$('#nav button').forEach((b,k)=>{b.classList.toggle('cur',k===i);if(k===i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
+  [0,1,2,3].forEach(k=>$('#p'+k).hidden=k!==i);
+  if(i===1)renderArch();
+  if(i===2){renderTrainCtl();charts();drawKernels();staleNote();}
+  if(i===3&&trained&&trainedVer!==dataVer)$('#bmsg').textContent='Cambiaste las fotos después de entrenar: Clasi todavía usa lo que aprendió antes.';
+  const top=$('#p'+i).getBoundingClientRect().top;if(!still&&(top<0||top>innerHeight*.7))window.scrollTo({top:scrollY+top-8,behavior:RM?'auto':'smooth'});
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.go!==undefined){go(+d.go);return;}
+  if(d.moreall!==undefined){if(training)return;const n=data.map(a=>Math.max(0,Math.min(20,120-a.length)));if(!n.some(Boolean)){flash('Máximo 120 fotos por clase.');return;}n.forEach((k,c)=>k&&addPhotos(c,k));dataChanged('+20 fotos de cada clase.');return;}
+  if(d.more!==undefined){if(training)return;const c=+d.more;if(data[c].length>=120){flash('Máximo 120 fotos por clase.');return;}addPhotos(c,10);dataChanged(`+10 fotos de ${CL[d.more].objs}.`);return;}
+  if(d.clear!==undefined){if(training)return;data[+d.clear]=[];dataVer++;dataChanged(`Fotos de ${CL[d.clear].objs} borradas.`);return;}
+  if(d.vary){if(training)return;vary[d.vary]=!vary[d.vary];renderVary();regen();dataChanged('Fotos actualizadas con la nueva variedad.');return;}
+  if(d.c!==undefined&&t.classList.contains('th')){sel={c:+d.c,i:+d.i};$$('.th').forEach(b=>b.classList.toggle('sel',b===t));drawPix();refreshNet();return;}
+  if(d.ker!==undefined){kSel=+d.ker;renderConv();return;}
+  if(d.cfg){if(training)return;cfg[d.cfg]=+d.v;net=build(cfg);trained=false;hist=[];$('#pfill').style.width='0';$('#pep').textContent='Sin entrenar';$('#verdict').textContent='';renderArch();save();return;}
+  if(d.ep!==undefined){hp.ep=+d.ep;renderTrainCtl();charts();save();return;}
+  if(d.lr!==undefined){hp.lr=+d.lr;renderTrainCtl();save();return;}
+  if(d.teach!==undefined){teach(+d.teach);return;}
+});
+$('#train').addEventListener('click',train);
+$('#stop').addEventListener('click',()=>{stopReq=true;});
+$('#go').addEventListener('click',runBelt);
+$('#fast').addEventListener('click',()=>{fast=!fast;$('#fast').setAttribute('aria-pressed',String(fast));});
+$('#exam').addEventListener('click',exam);
+$('#dclear').addEventListener('click',()=>{clearDraw();$('#dmsg').textContent='';});
+$('#pix').addEventListener('pointermove',hoverPix);
+['#cacc','#closs'].forEach(s=>{$(s).addEventListener('pointermove',hover);$(s).addEventListener('pointerleave',unhover);});
+dc.addEventListener('pointerdown',e=>{e.preventDefault();dc.setPointerCapture(e.pointerId);const p=dpos(e);drawing=[p];strokes.push(drawing);drawSeg(p,p);});
+dc.addEventListener('pointermove',e=>{if(!drawing)return;const p=dpos(e),q=drawing[drawing.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])<2)return;drawSeg(q,p);drawing.push(p);});
+const endStroke=()=>{if(!drawing)return;drawing=null;guess();};
+dc.addEventListener('pointerup',endStroke);dc.addEventListener('pointercancel',endStroke);
+const ro=new ResizeObserver(()=>{if(cur===2)charts();});ro.observe($('#charts'));
+
+/* ---------- arranque ---------- */
+function start(sv){
+  sv=sv&&sv.vary?sv:(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}})();
+  if(sv.vary)vary={size:!!sv.vary.size,pos:!!sv.vary.pos,rot:!!sv.vary.rot};
+  if(sv.cfg&&[4,8,12].includes(sv.cfg.f1)&&[0,8,16].includes(sv.cfg.f2)&&[0,16,32].includes(sv.cfg.d))cfg=sv.cfg;
+  if(sv.hp&&EPS[sv.hp.ep]&&LRS[sv.hp.lr])hp=sv.hp;
+  const counts=Array.isArray(sv.counts)?sv.counts:[10,10,10];
+  [0,1,2].forEach(c=>addPhotos(c,Math.max(0,Math.min(120,counts[c]|0))));
+  drawScene();$('#rob').innerHTML=robotSVG('br');renderBins();renderVary();renderClasses();drawPix();
+  net=build(cfg);renderConv();clearDraw();go(0,true);
+  if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(state);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
